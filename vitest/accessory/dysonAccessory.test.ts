@@ -545,7 +545,7 @@ describe('DysonAccessory', () => {
       accessory = new DysonAccessory({ config, createClient: factoryOf(client), reportedSensors, log, vendorId, commandDelayInMs: 50 });
       await addAccessory(accessory);
       expect(accessory.endpoint.getAttribute(BridgedDeviceBasicInformation, 'productName')).toBe('Dyson 438');
-      // The product name is shown, cut to 32 characters, and kept out of the unique id, which a cloud that names the machine later must not change.
+      // The product name is shown, cut to 32 bytes, and kept out of the unique id, which a cloud that names the machine later must not change.
       const renamed = new DysonAccessory({
         config: { ...config, productName: 'Purifier Cool Formaldehyde, as the cloud names it' },
         createClient: factoryOf(createFakeClient(machine)),
@@ -557,6 +557,18 @@ describe('DysonAccessory', () => {
       expect(renamed.endpoint.productName).toBe('Purifier Cool Formaldehyde, as t');
       expect(renamed.endpoint.getClusterServerOptions(BridgedDeviceBasicInformation)?.productName).toBe('Purifier Cool Formaldehyde, as t');
       await renamed.dispose();
+      // Matter limits the product name by its bytes: a 32 character name with a trademark sign is cut further, and the endpoint still starts.
+      const trademarked = new DysonAccessory({
+        config: { ...config, serialNumber: 'NK6-EU-MHA0029A', productName: 'Purifier Hot+Cool™ Formaldehyde!' },
+        createClient: factoryOf(createFakeClient(machine)),
+        reportedSensors,
+        log,
+        vendorId,
+      });
+      expect(trademarked.endpoint.productName).toBe('Purifier Hot+Cool™ Formaldehyd');
+      await addAccessory(trademarked);
+      expect(trademarked.endpoint.getAttribute(BridgedDeviceBasicInformation, 'productName')).toBe('Purifier Hot+Cool™ Formaldehyd');
+      await trademarked.dispose();
       expect(accessory.endpoint.getAttribute(FanControl, 'speedMax')).toBe(11);
       expect(accessory.takeNewlyReportedSensors()).toBeUndefined();
       expect(await accessory.start()).toBe(true);

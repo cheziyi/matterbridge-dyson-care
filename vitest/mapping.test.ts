@@ -9,6 +9,7 @@ import { AirQuality, ConcentrationMeasurement, FanControl, ResourceMonitoring } 
 import {
   clampHeatTarget,
   composeDeviceName,
+  cutToBytes,
   fanStepToPercent,
   filterHoursToPercent,
   getAirQuality,
@@ -208,5 +209,16 @@ describe('mapping', () => {
   test('should cut a long device name short, never its suffix', () => {
     expect(composeDeviceName('Living Room', 'Night Mode')).toBe('Living Room Night Mode');
     expect(composeDeviceName('A very long living room name', 'Continuous Monitoring')).toBe('A very lon Continuous Monitoring');
+    // Matter counts the bytes: each of these characters takes three.
+    expect(composeDeviceName('客厅的空气净化器', 'Night Mode')).toBe('客厅的空气净化 Night Mode');
+  });
+
+  test('should cut a text to the bytes Matter takes, never inside a character', () => {
+    expect(cutToBytes('Purifier Cool', 32)).toBe('Purifier Cool');
+    // 32 characters, with a three-byte trademark sign: 34 bytes.
+    expect(cutToBytes('Purifier Hot+Cool™ Formaldehyde!', 32)).toBe('Purifier Hot+Cool™ Formaldehyd');
+    expect(cutToBytes('ab™', 4)).toBe('ab');
+    expect(cutToBytes('a😀', 4)).toBe('a');
+    expect(cutToBytes('a😀', 5)).toBe('a😀');
   });
 });
