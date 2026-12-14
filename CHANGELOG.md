@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.1] - 2026-12-14
+
+### Fixed
+
+- [devices]: Start a device whose product name, cut to 32 characters, still takes more than the 32 bytes Matter allows, such as one with a `™`. Since 0.7.0 takes the product name from the cloud, such a device was left out of Matter, with an `updateAttribute … is in the destroyed state` error for each reading. The names of the devices, and of their switches and sensors, are cut to 32 bytes too, so that a name with accents or characters of other scripts fits.
+
 ## [0.7.0] - 2026-11-01
 
 ### Changed
